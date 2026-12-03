@@ -38,7 +38,6 @@ from time import gmtime, strftime
 from devicestatus import getStatus
 from getRDKVersion import getRDKVersion
 from getImageName import getImageName
-import MySQLdb
 import shutil
 import logging
 import random
@@ -47,7 +46,6 @@ import configparser
 import inspect
 import io
 from xml.dom.minidom import Document,parseString
-from mySQLConfig import *
 
 #------------------------------------------------------------------------------
 # Initialization
@@ -1701,159 +1699,6 @@ class TDKScriptingLibrary:
         self = self.getSocketInstance()
         self.connect((deviceIP, portValue))
         return
-
-    def insertScriptAndFnExeDetailsInDb(self):
-
-        script=self.scriptName
-        devName=self.execName.split("-")[0]
-        print("Device Name: "+str(devName));
-        conn = MySQLdb.connect (host = "localhost", user = username, passwd = password, db = "rdktesttoolproddb")
-        cur = conn.cursor()
-
-        logfile=open(self.logpath+"/logs/"+self.scriptName+".log")
-        outputData=logfile.read()
-        logfile.close()
-        outputData=conn.escape_string(outputData)
-        timeNow=time.time()
-        executionTime=timeNow-self.startTime
-
-        query2 = """INSERT INTO execution_result (id, version, device, execution_id, execution_device_id, execution_output, script, status) VALUES ('%s','%s','%s','%s','%s','%s','%s','%s')""" % (self.resultId, self.rdkversion, devName, self.execID, self.execDevId, outputData, script,  self.resultStatus);
-        try :
-            cur.execute(query2);
-            print("Row(s) updated :" +  str(cur.rowcount)+" in table: execution_result");
-            conn.commit();
-        except Exception as e:
-            print(str(e))
-            print("------"+e.message)
-
-        for testFn in self.primitiveTests :
-            expectedResult = "Test Suite Executed"
-            executeMethodId=self.fetchLastExecuteMethodResultId()+1
-            query3 = """INSERT INTO execute_method_result (id, version, actual_result, execution_result_id, expected_result, function_name, status) VALUES ('%s','%s','%s','%s','%s','%s','%s')""" % (executeMethodId, self.rdkversion, testFn.resultStatus, self.resultId, expectedResult, testFn.testCaseName, testFn.resultStatus);
-            try :
-                cur.execute(query3);
-                print("Row(s) updated :" +  str(cur.rowcount)+" in table: execute_method_result");
-                conn.commit();
-
-            except Exception as e:
-                print(str(e))
-                print("------"+e.message)
-
-
-    ########## End of Function ##########
-
-    def fetchLastExecutionId(self):
-    # fetch last inserted executionId from the database
-    # Syntax       : obj.fetchLastExecutionId();
-    # Description  : fetch last inserted executionId from  execution table of database
-    # Parameters   :
-    # Return Value : executionId
-        try:
-            conn = MySQLdb.connect (host = "localhost", user = username, passwd = password, db = "rdktesttoolproddb")
-            cur = conn.cursor()
-            query = "SELECT id FROM execution ORDER BY id DESC limit 1";
-            #print query;
-            cur.execute(query);
-            lastExecId = list(cur.fetchall());
-            #print "list value: ", lastExecId;
-            #print "Row(s) were updated :" +  str(cur.rowcount);
-            #print "Last ExecutionId fetched from the database is:", lastExecId[0];
-            for execId in lastExecId:
-                print(execId[0] + 1)
-            conn.commit();
-            conn.close();
-            return execId[0];
-        except Exception as e:
-            print("ERROR : exception in fetching last executionId!\n");
-            print("Exception type is: %s" %e);
-        else:
-            print("Unload module Success\n")
-    ########## End of Function ##########
-
-    def fetchLastExecutionResultId(self):
-    # fetch last inserted executionresultId from the database
-    # Syntax       : obj.fetchLastExecutionResultId();
-    # Description  : fetch last inserted executionresultId from  execution_result table of database
-    # Parameters   :
-    # Return Value : executionresultId
-        try:
-            conn = MySQLdb.connect (host = "localhost", user = username, passwd = password, db = "rdktesttoolproddb")
-            cur = conn.cursor()
-            query = "SELECT id FROM execution_result ORDER BY id DESC limit 1";
-            #print query;
-            cur.execute(query);
-            lastExecResId = list(cur.fetchall());
-            print("list value: ", lastExecResId);
-            print("Row(s) fetched :" +  str(cur.rowcount));
-            print("Last ExecutionId fetched from the database is:", lastExecResId[0]);
-            for execResId in lastExecResId:
-                print(execResId[0])
-            conn.commit();
-            conn.close();
-            return execResId[0];
-        except Exception as e:
-            print("ERROR : exception in fetching last executionResultId!\n");
-            print("Exception type is: %s" %e);
-        else:
-            print("Unload module Success\n")
-    ########## End of Function ##########
-
-    def fetchLastExecuteMethodResultId(self):
-    # fetch last inserted executemethodresultId from the database
-    # Syntax       : obj.fetchLastExecuteMethodResultId();
-    # Description  : fetch last inserted executemethodresultId from  execute_method_result table of database
-    # Parameters   :
-    # Return Value : executemethodresultId
-        try:
-            conn = MySQLdb.connect (host = "localhost", user = username, passwd = password, db = "rdktesttoolproddb")
-            cur = conn.cursor()
-            query = "SELECT id FROM execute_method_result ORDER BY id DESC limit 1";
-            print(query);
-            cur.execute(query);
-            lastExecMethResId = list(cur.fetchall());
-            print("list value: ", lastExecMethResId);
-            print("Row(s) fetched :" +  str(cur.rowcount));
-            print("Last ExecuteMethodResultId fetched from the database is:", lastExecMethResId[0]);
-            for execMethResId in lastExecMethResId:
-                print(execMethResId[0])
-            conn.commit();
-            conn.close();
-            return execMethResId[0];
-        except Exception as e:
-            print("ERROR : exception in fetching last executeMethodResultId!\n");
-            print("Exception type is: %s" %e);
-        else:
-            print("Unload module Success\n")
-    ########## End of Function ##########
-
-    def fetchLastExecutionDeviceId(self):
-    # fetch last inserted executionDeviceId from the database
-    # Syntax       : obj.fetchLastExecutionDeviceId();
-    # Description  : fetch last inserted executiondeviceId from  execute_method_result table of database
-    # Parameters   :
-    # Return Value : executemethodresultId
-        try:
-            conn = MySQLdb.connect (host = "localhost", user = username, passwd = password, db = "rdktesttoolproddb")
-            cur = conn.cursor()
-            query = "SELECT id FROM execution_device ORDER BY id DESC limit 1";
-            print(query);
-            cur.execute(query);
-            lastExecDevId = list(cur.fetchall());
-            print("list value: ", lastExecDevId);
-            print("Row(s) fetched  :" +  str(cur.rowcount));
-            print("Last ExecutionDeviceId fetched from the database is:", lastExecDevId[0]);
-            for execDevId in lastExecDevId:
-                print(execDevId[0])
-            conn.commit();
-            conn.close();
-            return execDevId[0];
-        except Exception as e:
-            print("ERROR : exception in fetching last executionDeviceId!\n");
-            print("Exception type is: %s" %e);
-        else:
-            print("Unload module Success\n")
-
-    ########## End of Function ##########
 
 
 ########## End of Class  ##########
