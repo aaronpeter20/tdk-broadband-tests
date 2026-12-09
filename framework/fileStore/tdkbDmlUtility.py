@@ -1666,20 +1666,22 @@ def getParameterNames(setup_type, expectedresult, rbusobj, namespaces, configPat
         # If params is considered from config which are not flag dependent
         if len(params) > 0:
             # Open RBUS connection
-            tdkTestObj = rbusobj.createTestStep('RBUS_Open');
-            tdkTestObj.executeTestCase(expectedresult);
-            actualresult = tdkTestObj.getResult();
-            details = tdkTestObj.getResultDetails();
+            openTestObj = rbusobj.createTestStep('RBUS_Open');
+            openTestObj.executeTestCase(expectedresult);
+            actualresult = openTestObj.getResult();
+            details = openTestObj.getResultDetails();
 
             if expectedresult in actualresult:
-                tdkTestObj = rbusobj.createTestStep("RBUS_GetElementInfo")
+                tdkTestObj = openTestObj
                 for partialPath in namespaces:
                     if partialPath.endswith("."):
-                        getElementInfo(tdkTestObj, expectedresult, getResult, partialPath, component, uniqueNamespaces)
+                        elementInfoTestObj = rbusobj.createTestStep("RBUS_GetElementInfo")
+                        getElementInfo(elementInfoTestObj, expectedresult, getResult, partialPath, component, uniqueNamespaces)
+                        tdkTestObj = elementInfoTestObj
                     else:
                         uniqueNamespaces.add(partialPath)
                 # Remove the trailing "" - empty param
-                uniqueNamespaces.remove("")
+                uniqueNamespaces.discard("")
 
                 for param in params:
                     step = step + 1
