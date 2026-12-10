@@ -816,32 +816,10 @@ def profileHandler(path_to_config, component_name, rbusobj, config_type):
 
 def getUniqueNamespaces(configPath, namespaces):
     with open(configPath, 'r') as file:
-        config = json.load(file)
-    for key, values in config.items():
-        key = key.strip()
-        if not key:
-            continue
-        elementType = values.get("elementType", [])
-        isMethod = ("RBUS_ELEMENT_TYPE_METHOD" in elementType or "bus_element_type_method" in elementType)
-        if isMethod and "." not in key:
-            continue
-        keyElements = key.split(".")
-        if len(keyElements) >= 2:
-            namespace = keyElements[0] + "." + keyElements[1] + "."
-            namespaces.add(namespace)
-    return
+         config = json.load(file)
 
-def getUniqueNamespaces(configPath, namespaces):
-    with open(configPath, 'r') as file:
-        config = json.load(file)
     for key in config:
-        key = key.strip()
-        if not key:
-            continue
-        keyElements = key.split(".")
-        if len(keyElements) == 1:
-            namespaces.add(key)
-            continue
+        keyElements = key.split(".")[:2]
         namespace = keyElements[0] + "." + keyElements[1] + "."
         namespaces.add(namespace)
     return
